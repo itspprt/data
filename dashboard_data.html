@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Data - PT KOLLEGA GROUP INDONESIA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f3f4f6;
+        }
+        .sidebar { background-color: #1f2937; }
+        .primary-color-text { color: #1a73e8; }
+        .card-menu { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .card-menu:hover { transform: translateY(-3px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+        
+        /* Gaya tombol hapus untuk admin */
+        .admin-delete-btn {
+            background-color: transparent;
+            color: #ef4444; /* Red 500 */
+            border: none;
+            padding: 0.25rem;
+            cursor: pointer;
+            transition: color 0.2s;
+            line-height: 1; /* Penting untuk alignment ikon */
+        }
+        .admin-delete-btn:hover {
+            color: #b91c1c; /* Red 700 */
+        }
+    </style>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script> 
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script> 
+</head>
+<body class="flex min-h-screen">
+
+    <aside class="sidebar w-64 space-y-6 py-7 px-2 absolute inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition duration-200 ease-in-out">
+        <a href="#" class="text-white flex items-center space-x-2 px-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+            <span class="text-xl font-extrabold">Data Center</span>
+        </a>
+        <nav>
+            <a href="#" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-white font-semibold">
+                <span id="welcome-message">Dashboard</span>
+            </a>
+            <a href="#member" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-400 hover:text-white">Data Member</a>
+            <a href="#inventory" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-400 hover:text-white">Data Inventaris</a>
+            <a href="#docs" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-400 hover:text-white">Dokumentasi Pekerjaan</a>
+            <a href="#cctv" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-400 hover:text-white">Akun CCTV</a>
+            <a href="#email" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-400 hover:text-white">Akun Email & ESB</a>
+            <button id="logout-btn" class="w-full py-2.5 px-4 mt-8 text-sm text-red-400 bg-red-800 rounded hover:bg-red-700 transition duration-200">
+                Keluar (Logout)
+            </button>
+        </nav>
+    </aside>
+
+    <main class="flex-1 p-10 overflow-y-auto">
+        
+        <h1 class="text-4xl font-bold mb-8 primary-color-text">Akses Data PT KOLLEGA GROUP INDONESIA</h1>
+        <br>
+        <h1 class="text-4xl font-bold mb-8 primary-color-text"> IT Support</h1>
+        <a href="https://drive.google.com/drive/folders/1SoYGgZu5tPrZz6XkIgsEOi0QOiP4x07u?usp=sharing" target="_blank" class="mb-10 inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 transition duration-300">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+            Akses Folder Dokumen di Google Drive
+        </a>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            
+            <div id="member" class="bg-white p-6 rounded-lg shadow-xl card-menu border-t-4 border-blue-500">
+                <h2 class="text-xl font-bold mb-3 primary-color-text flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    Data Member (Upload File)
+                </h2>
+                <p class="text-gray-600 mb-4 text-sm">Unggah file dokumen member ke Firebase Storage.</p>
+                
+                <form id="member-upload-form" class="space-y-3 mb-5 text-sm p-3 bg-gray-50 rounded-lg">
+                    <input type="text" id="member-doc-name" placeholder="Nama Dokumen (Ex: Kontrak Budi)" required class="w-full p-2 border rounded">
+                    <input type="file" id="member-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <button type="submit" id="upload-member-btn" class="w-full bg-blue-500 text-white py-2 rounded-md hover:bg-blue-600 transition">Unggah File</button>
+                    <progress id="member-upload-progress" value="0" max="100" class="w-full h-2 hidden"></progress>
+                </form>
+
+                <p class="text-sm font-semibold mb-2 text-gray-700">Dokumen Tersimpan:</p>
+                <div id="member-docs-list" class="space-y-2 max-h-40 overflow-y-auto p-1 border rounded bg-white">
+                    <p class="text-gray-500 text-sm p-1">Memuat data dari Firebase...</p>
+                </div>
+            </div>
+
+            <div id="inventory" class="bg-white p-6 rounded-lg shadow-xl card-menu border-t-4 border-green-500">
+                <h2 class="text-xl font-bold mb-3 text-green-700 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    Data Inventaris
+                </h2>
+                <form id="inventory-form" class="space-y-3 mb-5 text-sm p-3 bg-gray-50 rounded-lg">
+                    <select id="inventory-location" required class="w-full p-2 border rounded">
+                        <option value="">Pilih Lokasi Inventaris</option>
+                        <option value="KGI">KGI</option>
+                        <option value="KRV">KRV</option>
+                        <option value="Gulapadi Garut">Gulapadi Garut</option>
+                    </select>
+                    <input type="text" id="item-name" placeholder="Nama Barang (Ex: Laptop Acer)" required class="w-full p-2 border rounded">
+                    <input type="text" id="item-code" placeholder="Kode Barang (Ex: INV-LPT-001)" required class="w-full p-2 border rounded">
+                    <input type="text" id="item-holder" placeholder="Pemegang Barang (Ex: Andi Permana)" required class="w-full p-2 border rounded">
+                    <input type="text" id="item-position" placeholder="Jabatan Pemegang" required class="w-full p-2 border rounded">
+                    <button type="submit" class="w-full bg-green-500 text-white py-2 rounded-md hover:bg-green-600 transition">Simpan Data Inventaris</button>
+                </form>
+
+                <p class="text-sm font-semibold mb-2 text-gray-700">Inventaris Tersimpan:</p>
+                <div id="inventory-list" class="space-y-2 max-h-40 overflow-y-auto p-1 border rounded bg-white">
+                    <p class="text-gray-500 text-sm p-1">Memuat data dari Firebase...</p>
+                </div>
+            </div>
+
+            <div id="docs" class="bg-white p-6 rounded-lg shadow-xl card-menu border-t-4 border-yellow-500">
+                <h2 class="text-xl font-bold mb-3 text-yellow-700 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Dokumentasi Pekerjaan
+                </h2>
+                
+                <form id="add-link-form" class="space-y-3 mb-5 text-sm p-3 bg-gray-50 rounded-lg">
+                    <input type="text" id="link-title" placeholder="Nama Pekerjaan (Ex: Proyek Migrasi Server)" required class="w-full p-2 border rounded">
+                    <input type="url" id="link-url" placeholder="Paste Link Dokumen di sini..." required class="w-full p-2 border rounded">
+                    <button type="submit" class="w-full bg-yellow-500 text-white py-2 rounded-md hover:bg-yellow-600 transition">Simpan Link Dokumen</button>
+                </form>
+
+                <p class="text-sm font-semibold mb-2 text-gray-700">Link Pekerjaan Tersimpan:</p>
+                <div id="links-list" class="space-y-2 max-h-40 overflow-y-auto p-1 border rounded bg-white">
+                    <p class="text-gray-500 text-sm p-1" id="loading-msg">Memuat data dari Firebase...</p>
+                </div>
+            </div>
+            
+            <div id="cctv" class="bg-white p-6 rounded-lg shadow-xl card-menu border-t-4 border-red-500">
+                <h2 class="text-xl font-bold mb-3 text-red-700 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.55 4.55c.34.34.45.83.31 1.28L20 18a2 2 0 01-2 2h-6a2 2 0 01-2-2v-6a2 2 0 012-2h6zM15 10V4a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h4"></path></svg>
+                    Data Akun CCTV
+                </h2>
+                <form id="cctv-form" class="space-y-3 text-sm p-3 bg-gray-50 rounded-lg">
+                    <input type="text" id="cctv-name" placeholder="Nama CCTV (Ex: Gudang Utama)" required class="w-full p-2 border rounded">
+                    <input type="text" id="cctv-id" placeholder="ID CCTV (Ex: 192.168.1.100)" required class="w-full p-2 border rounded">
+                    <input type="text" id="cctv-location" placeholder="Lokasi CCTV (Ex: Lantai 2, Pintu Depan)" required class="w-full p-2 border rounded">
+                    <input type="text" id="cctv-kode" placeholder="Kode Akses/Port (Ex: 8080)" required class="w-full p-2 border rounded">
+                    <button type="submit" class="w-full bg-red-500 text-white py-2 rounded-md hover:bg-red-600 transition">Simpan Data CCTV</button>
+                </form>
+
+                <p class="text-sm font-semibold mt-4 mb-2 text-gray-700">Data CCTV Tersimpan:</p>
+                <div id="cctv-list" class="space-y-2 max-h-40 overflow-y-auto p-1 border rounded bg-white">
+                    <p class="text-gray-500 text-sm p-1">Memuat data...</p>
+                </div>
+            </div>
+            
+            <div id="email" class="bg-white p-6 rounded-lg shadow-xl card-menu border-t-4 border-purple-500">
+                <h2 class="text-xl font-bold mb-3 text-purple-700 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8m-2 1a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h14a2 2 0 002-2V9z"></path></svg>
+                    Data Akun Email
+                </h2>
+                <form id="email-form" class="space-y-3 text-sm p-3 bg-gray-50 rounded-lg">
+                    <input type="email" id="email-account" placeholder="Nama Akun Email (Ex: it@kollega.com)" required class="w-full p-2 border rounded">
+                    <textarea id="email-password" placeholder="Tuliskan Password Email di sini..." rows="2" required class="w-full p-2 border rounded"></textarea>
+                    <button type="submit" class="w-full bg-purple-500 text-white py-2 rounded-md hover:bg-purple-600 transition">Simpan Akun Email</button>
+                </form>
+
+                <p class="text-sm font-semibold mt-4 mb-2 text-gray-700">Data Akun Email Tersimpan:</p>
+                <div id="email-list" class="space-y-2 max-h-40 overflow-y-auto p-1 border rounded bg-white">
+                    <p class="text-gray-500 text-sm p-1">Memuat data...</p>
+                </div>
+            </div>
+            
+            <div id="esb" class="bg-white p-6 rounded-lg shadow-xl card-menu border-t-4 border-indigo-500">
+                <h2 class="text-xl font-bold mb-3 text-indigo-700 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5-6h7a2 2 0 012 2v6a2 2 0 01-2 2h-7a2 2 0 01-2-2V7a2 2 0 012-2z"></path></svg>
+                    Data Akun ESB
+                </h2>
+                <form id="esb-form" class="space-y-3 text-sm p-3 bg-gray-50 rounded-lg">
+                    <input type="text" id="esb-account" placeholder="Nama Akun ESB (Ex: API_User_Finance)" required class="w-full p-2 border rounded">
+                    <textarea id="esb-password" placeholder="Tuliskan Password ESB di sini..." rows="2" required class="w-full p-2 border rounded"></textarea>
+                    <button type="submit" class="w-full bg-indigo-500 text-white py-2 rounded-md hover:bg-indigo-600 transition">Simpan Akun ESB</button>
+                </form>
+
+                <p class="text-sm font-semibold mt-4 mb-2 text-gray-700">Data Akun ESB Tersimpan:</p>
+                <div id="esb-list" class="space-y-2 max-h-40 overflow-y-auto p-1 border rounded bg-white">
+                    <p class="text-gray-500 text-sm p-1">Memuat data...</p>
+                </div>
+            </div>
+
+            <div id="wifi" class="bg-white p-6 rounded-lg shadow-xl card-menu border-t-4 border-teal-500">
+                <h2 class="text-xl font-bold mb-3 text-teal-700 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.805A17.901 17.901 0 015 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    Data Akun WiFi
+                </h2>
+                <p class="text-gray-600 mb-4 text-sm">Gunakan link GDrive untuk melihat daftar lengkap PT KOLLEGA GROUP.</p>
+                <form class="space-y-3 text-sm">
+                    <input type="text" placeholder="Cari SSID WiFi..." class="w-full p-2 border rounded">
+                    <a href="https://drive.google.com/drive/folders/1SoYGgZu5tPrZz6XkIgsEOi0QOiP4x07u?usp=sharing" target="_blank" class="w-full inline-block text-center bg-teal-500 text-white py-2 rounded-md hover:bg-teal-600 transition">Akses List WiFi</a>
+                </form>
+            </div>
+            
+        </div>
+    </main>
+    
+    <script>
+        // Ambil Peran Pengguna saat ini
+        const userRole = localStorage.getItem('userRole'); 
+        const isAdmin = userRole === 'Admin'; // Pastikan 'Admin' sesuai dengan login.html
+
+        // Logika Login
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = 'login.html';
+        }
+        
+        const userName = localStorage.getItem('userName') || 'Pengguna';
+        document.getElementById('welcome-message').textContent = `Selamat datang, ${userName}!`;
+        
+        document.getElementById('logout-btn').addEventListener('click', function() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('userRole');
+            localStorage.removeItem('userName');
+            window.location.href = 'login.html';
+        });
+
+        // ---------------------------------------------------
+        // ⭐ INISIALISASI DAN LOGIKA FIREBASE REALTIME DATABASE & STORAGE ⭐
+        // ---------------------------------------------------
+
+        // KONFIGURASI FIREBASE ANDA
+        const firebaseConfig = {
+            apiKey: "AIzaSyBb4kNrsXEcNNpKL27Uzupy9xZe9u7m3UY", 
+            authDomain: "datakgi-491b3.firebaseapp.com",
+            databaseURL: "https://datakgi-491b3-default-rtdb.firebaseio.com", 
+            projectId: "datakgi-491b3", 
+            storageBucket: "datakgi-491b3.firebasestorage.app",
+            messagingSenderId: "741937089375",
+            appId: "1:741937089375:web:284bc27dcb4400f06804ea",
+            measurementId: "G-3HCCK3NMNE"
+        };
+
+        // Inisialisasi Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const storage = firebase.storage(); 
+        
+        // Referensi Node Database untuk setiap kategori
+        const memberDocsRef = database.ref('dataMemberDocs'); 
+        const inventoryRef = database.ref('dataInventaris'); 
+        const jobLinksRef = database.ref('dokumentasiPekerjaan');
+        const cctvRef = database.ref('dataCCTV');
+        const emailRef = database.ref('dataEmail');
+        const esbRef = database.ref('dataESB');
+
+        // Fungsi Generik untuk Hapus Data (SUDAH DIBUAT DENGAN BAIK)
+        function deleteData(ref, key, itemName, isFile = false, filePath = null) {
+            if (!isAdmin) {
+                alert('Akses Ditolak: Hanya admin yang dapat menghapus data.');
+                return;
+            }
+            if (confirm(`Apakah Anda yakin ingin menghapus data ${itemName} ini secara permanen?`)) {
+                ref.child(key).remove()
+                    .then(() => {
+                        console.log(`${itemName} berhasil dihapus dari Realtime DB.`);
+                        if (isFile && filePath) {
+                            // Hapus dari Storage
+                            // Catatan: Jika filePath tersimpan sebagai URL, perlu diubah menjadi ref path.
+                            // Asumsi Anda menyimpan path yang benar (seperti 'gs://...') di 'item.filePath'
+                            const fileRef = storage.refFromURL(filePath); 
+                            return fileRef.delete();
+                        }
+                        return Promise.resolve();
+                    })
+                    .then(() => {
+                        if (isFile) console.log('File juga berhasil dihapus dari Storage.');
+                    })
+                    .catch(error => {
+                        console.error(`Gagal menghapus ${itemName} atau file terkait:`, error);
+                        alert(`Gagal menghapus ${itemName}. Cek konsol untuk detail.`);
+                    });
+            }
+        }
+
+        // ---------------------------------------------------
+        // 1. DATA MEMBER (Upload File ke Storage & Link ke DB)
+        // ---------------------------------------------------
+
+        const memberUploadForm = document.getElementById('member-upload-form');
+        const memberFileInput = document.getElementById('member-file-input');
+        const memberDocNameInput = document.getElementById('member-doc-name');
+        const memberProgressBar = document.getElementById('member-upload-progress');
+        const uploadMemberBtn = document.getElementById('upload-member-btn');
+        const memberDocsListContainer = document.getElementById('member-docs-list');
+
+        memberUploadForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const file = memberFileInput.files[0];
+            const docName = memberDocNameInput.value.trim();
+            if (!file || !docName) {
+                alert('Nama dokumen dan file harus diisi.');
+                return;
+            }
+
+            const fileName = `${Date.now()}_${file.name}`;
+            const storageRef = storage.ref(`member_docs/${fileName}`);
+            const uploadTask = storageRef.put(file);
+
+            memberProgressBar.classList.remove('hidden');
+            uploadMemberBtn.disabled = true;
+
+            uploadTask.on('state_changed', 
+                (snapshot) => {
+                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                    memberProgressBar.value = progress;
+                }, 
+                (error) => {
+                    console.error('Upload Error:', error);
+                    alert('Gagal mengunggah file. Pastikan Storage Rules sudah diatur.');
+                    memberProgressBar.classList.add('hidden');
+                    uploadMemberBtn.disabled = false;
+                }, 
+                () => {
+                    uploadTask.snapshot.ref.getDownloadURL().then((downloadURL) => {
+                        memberDocsRef.push({
+                            name: docName,
+                            fileName: file.name,
+                            url: downloadURL,
+                            filePath: uploadTask.snapshot.ref.toString(),
+                            timestamp: Date.now()
+                        }).then(() => {
+                            alert('File Member berhasil diunggah dan link disimpan!');
+                            memberUploadForm.reset();
+                            memberProgressBar.classList.add('hidden');
+                            memberProgressBar.value = 0;
+                            uploadMemberBtn.disabled = false;
+                        }).catch(dbError => {
+                            console.error("Error menyimpan ke DB:", dbError);
+                            alert('File berhasil diupload, tapi gagal menyimpan link ke DB.');
+                        });
+                    });
+                }
+            );
+        });
+
+        function loadMemberDocs() {
+            memberDocsListContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Memuat dokumen dari Firebase...</p>';
+            
+            memberDocsRef.on('value', (snapshot) => {
+                memberDocsListContainer.innerHTML = '';
+                
+                if (!snapshot.exists() || !snapshot.val()) {
+                    memberDocsListContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Belum ada dokumen member tersimpan.</p>';
+                    return;
+                }
+
+                const data = snapshot.val();
+                
+                // Urutkan data berdasarkan timestamp (terbaru di atas)
+                const sortedKeys = Object.keys(data).sort((a, b) => data[b].timestamp - data[a].timestamp);
+
+                sortedKeys.forEach(key => {
+                    const item = data[key];
+                    
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex justify-between items-center p-2 bg-gray-100 rounded hover:bg-gray-200 border-l-4 border-blue-400';
+                    
+                    // Gunakan item.url untuk link, dan item.filePath untuk penghapusan
+                    const deleteButtonHTML = isAdmin ? 
+                        `<button class="admin-delete-btn ml-2 flex-shrink-0" data-key="${key}" data-type="member-doc" data-filepath="${item.url}" title="Hapus Dokumen (Storage)">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>` : '';
+
+                    itemElement.innerHTML = `
+                        <a href="${item.url}" target="_blank" class="text-blue-600 hover:underline text-sm truncate w-full pr-2">
+                            ${item.name} <span class="text-xs text-gray-500">(${item.fileName})</span>
+                        </a>
+                        ${deleteButtonHTML}
+                        `;
+                    memberDocsListContainer.appendChild(itemElement);
+                });
+                
+                if (isAdmin) {
+                    document.querySelectorAll('#member-docs-list .admin-delete-btn').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const key = e.currentTarget.getAttribute('data-key');
+                            // Catatan: Menggunakan item.url sebagai filePath di sini karena lebih reliable untuk refFromURL
+                            const filePath = e.currentTarget.getAttribute('data-filepath'); 
+                            deleteData(memberDocsRef, key, 'Dokumen Member', true, filePath);
+                        });
+                    });
+                }
+            }, error => {
+                console.error("Error saat memuat dokumen member: ", error);
+                memberDocsListContainer.innerHTML = '<p class="text-red-500 text-sm p-1">Gagal memuat data. Cek koneksi atau aturan Firebase.</p>';
+            });
+        }
+        
+        // ---------------------------------------------------
+        // 2. DATA INVENTARIS (Simpan, Tampilkan & Hapus)
+        // ---------------------------------------------------
+        
+        const inventoryContainer = document.getElementById('inventory-list');
+        const inventoryForm = document.getElementById('inventory-form');
+
+        inventoryForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const location = document.getElementById('inventory-location').value;
+            const name = document.getElementById('item-name').value.trim();
+            const code = document.getElementById('item-code').value.trim();
+            const holder = document.getElementById('item-holder').value.trim();
+            const position = document.getElementById('item-position').value.trim();
+            
+            try {
+                await inventoryRef.push({ 
+                    lokasi: location, 
+                    nama_barang: name, 
+                    kode_barang: code, 
+                    pemegang: holder,
+                    jabatan: position,
+                    timestamp: Date.now() 
+                });
+                alert(`Data Inventaris (${location}) berhasil disimpan!`);
+                inventoryForm.reset();
+            } catch (error) {
+                console.error("Error menyimpan data Inventaris: ", error);
+                alert('Gagal menyimpan data Inventaris. Cek konsol.');
+            }
+        });
+
+        function loadInventoryData() {
+            inventoryContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Memuat data...</p>';
+
+            inventoryRef.on('value', (snapshot) => {
+                inventoryContainer.innerHTML = '';
+                if (!snapshot.exists() || !snapshot.val()) {
+                    inventoryContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Belum ada data Inventaris tersimpan.</p>';
+                    return;
+                }
+
+                const data = snapshot.val();
+                const sortedKeys = Object.keys(data).sort((a, b) => data[b].timestamp - data[a].timestamp);
+
+                sortedKeys.forEach(key => {
+                    const item = data[key];
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex justify-between items-start p-2 bg-gray-100 rounded border-l-4 border-green-400';
+                    
+                    const deleteButtonHTML = isAdmin ? 
+                        `<button class="admin-delete-btn ml-2 flex-shrink-0" data-key="${key}" data-type="inventory" title="Hapus Data Inventaris">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>` : '';
+
+                    itemElement.innerHTML = `
+                        <div class="truncate">
+                            <p class="font-semibold text-sm truncate">${item.nama_barang} (${item.kode_barang})</p>
+                            <p class="text-xs text-gray-600 truncate">Lokasi: ${item.lokasi} | Pemegang: ${item.pemegang} (${item.jabatan})</p>
+                        </div>
+                        ${deleteButtonHTML}
+                    `;
+                    inventoryContainer.appendChild(itemElement);
+                });
+
+                if (isAdmin) {
+                    document.querySelectorAll('#inventory-list .admin-delete-btn').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const key = e.currentTarget.getAttribute('data-key');
+                            deleteData(inventoryRef, key, 'Data Inventaris');
+                        });
+                    });
+                }
+            });
+        }
+
+
+        // ---------------------------------------------------
+        // 3. DOKUMENTASI PEKERJAAN (Simpan, Tampilkan & Hapus) 
+        // ---------------------------------------------------
+        
+        const jobLinksContainer = document.getElementById('links-list');
+        const addLinkForm = document.getElementById('add-link-form');
+        const linkTitleInput = document.getElementById('link-title');
+        const linkUrlInput = document.getElementById('link-url');
+        
+        addLinkForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const title = linkTitleInput.value.trim();
+            const url = linkUrlInput.value.trim();
+
+            try {
+                await jobLinksRef.push({ 
+                    title: title, 
+                    url: url,
+                    timestamp: Date.now() 
+                });
+                alert(`Link (${title}) berhasil disimpan!`);
+                addLinkForm.reset();
+            } catch (error) {
+                console.error("Error menyimpan link pekerjaan: ", error);
+                alert('Gagal menyimpan link pekerjaan. Cek konsol.');
+            }
+        });
+
+        function loadJobLinks() {
+            jobLinksContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Memuat data dari Firebase...</p>';
+            
+            jobLinksRef.on('value', (snapshot) => {
+                jobLinksContainer.innerHTML = '';
+                
+                if (!snapshot.exists() || !snapshot.val()) {
+                    jobLinksContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Belum ada link tersimpan di Firebase.</p>';
+                    return;
+                }
+
+                const linksData = snapshot.val();
+                const sortedKeys = Object.keys(linksData).sort((a, b) => linksData[b].timestamp - linksData[a].timestamp);
+
+                sortedKeys.forEach(key => {
+                    const link = linksData[key];
+                    
+                    const linkElement = document.createElement('div');
+                    linkElement.className = 'flex justify-between items-center p-2 bg-gray-100 rounded hover:bg-gray-200 border-l-4 border-yellow-400';
+                    
+                    const deleteButtonHTML = isAdmin ? 
+                        `<button class="admin-delete-btn ml-2 flex-shrink-0" data-key="${key}" data-type="job-link" title="Hapus Link">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>` : '';
+
+                    linkElement.innerHTML = `
+                        <a href="${link.url}" target="_blank" class="text-yellow-700 hover:underline text-sm truncate w-full pr-2">
+                            ${link.title}
+                        </a>
+                        ${deleteButtonHTML}
+                        `;
+                    jobLinksContainer.appendChild(linkElement);
+                });
+
+                if (isAdmin) {
+                    document.querySelectorAll('#links-list .admin-delete-btn').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const key = e.currentTarget.getAttribute('data-key');
+                            deleteData(jobLinksRef, key, 'Link Pekerjaan');
+                        });
+                    });
+                }
+            });
+        }
+
+        // ---------------------------------------------------
+        // 4. DATA AKUN CCTV (Simpan, Tampilkan & Hapus) 
+        // ---------------------------------------------------
+
+        const cctvContainer = document.getElementById('cctv-list');
+        const cctvForm = document.getElementById('cctv-form');
+
+        cctvForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('cctv-name').value.trim();
+            const id = document.getElementById('cctv-id').value.trim();
+            const location = document.getElementById('cctv-location').value.trim();
+            const kode = document.getElementById('cctv-kode').value.trim();
+
+            try {
+                await cctvRef.push({ 
+                    name: name, 
+                    id: id,
+                    location: location, 
+                    kode: kode,
+                    timestamp: Date.now() 
+                });
+                alert(`Data CCTV (${name}) berhasil disimpan!`);
+                cctvForm.reset();
+            } catch (error) {
+                console.error("Error menyimpan data CCTV: ", error);
+                alert('Gagal menyimpan data CCTV. Cek konsol.');
+            }
+        });
+
+        function loadCCTVData() {
+            cctvContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Memuat data...</p>';
+
+            cctvRef.on('value', (snapshot) => {
+                cctvContainer.innerHTML = '';
+                if (!snapshot.exists() || !snapshot.val()) {
+                    cctvContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Belum ada data CCTV tersimpan.</p>';
+                    return;
+                }
+
+                const data = snapshot.val();
+                const sortedKeys = Object.keys(data).sort((a, b) => data[b].timestamp - data[a].timestamp);
+
+                sortedKeys.forEach(key => {
+                    const item = data[key];
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex justify-between items-start p-2 bg-gray-100 rounded border-l-4 border-red-400';
+                    
+                    const deleteButtonHTML = isAdmin ? 
+                        `<button class="admin-delete-btn ml-2 flex-shrink-0" data-key="${key}" data-type="cctv" title="Hapus Data CCTV">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>` : '';
+
+                    itemElement.innerHTML = `
+                        <div class="truncate">
+                            <p class="font-semibold text-sm">${item.name} (${item.location})</p>
+                            <p class="text-xs text-gray-600">ID: ${item.id} | Kode: ${item.kode}</p>
+                        </div>
+                        ${deleteButtonHTML}
+                    `;
+                    cctvContainer.appendChild(itemElement);
+                });
+
+                if (isAdmin) {
+                    document.querySelectorAll('#cctv-list .admin-delete-btn').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const key = e.currentTarget.getAttribute('data-key');
+                            deleteData(cctvRef, key, 'Data CCTV');
+                        });
+                    });
+                }
+            });
+        }
+
+
+        // ---------------------------------------------------
+        // 5. DATA AKUN EMAIL (Simpan, Tampilkan & Hapus) 
+        // ---------------------------------------------------
+
+        const emailContainer = document.getElementById('email-list');
+        const emailForm = document.getElementById('email-form');
+
+        emailForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const account = document.getElementById('email-account').value.trim();
+            const password = document.getElementById('email-password').value;
+
+            try {
+                await emailRef.push({ 
+                    account: account, 
+                    password: password, // Menyimpan password dalam plaintext TIDAK disarankan untuk aplikasi nyata!
+                    timestamp: Date.now() 
+                });
+                alert(`Data Akun Email (${account}) berhasil disimpan!`);
+                emailForm.reset();
+            } catch (error) {
+                console.error("Error menyimpan data Email: ", error);
+                alert('Gagal menyimpan data Email. Cek konsol.');
+            }
+        });
+
+        function loadEmailData() {
+            emailContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Memuat data...</p>';
+
+            emailRef.on('value', (snapshot) => {
+                emailContainer.innerHTML = '';
+                if (!snapshot.exists() || !snapshot.val()) {
+                    emailContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Belum ada data Akun Email tersimpan.</p>';
+                    return;
+                }
+
+                const data = snapshot.val();
+                const sortedKeys = Object.keys(data).sort((a, b) => data[b].timestamp - data[a].timestamp);
+
+                sortedKeys.forEach(key => {
+                    const item = data[key];
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex justify-between items-start p-2 bg-gray-100 rounded border-l-4 border-purple-400';
+                    
+                    const deleteButtonHTML = isAdmin ? 
+                        `<button class="admin-delete-btn ml-2 flex-shrink-0" data-key="${key}" data-type="email" title="Hapus Data Email">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>` : '';
+
+                    itemElement.innerHTML = `
+                        <div class="truncate">
+                            <p class="font-semibold text-sm">${item.account}</p>
+                            <p class="text-xs text-gray-600">Password: <span class="font-mono">${item.password}</span></p>
+                        </div>
+                        ${deleteButtonHTML}
+                    `;
+                    emailContainer.appendChild(itemElement);
+                });
+
+                if (isAdmin) {
+                    document.querySelectorAll('#email-list .admin-delete-btn').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const key = e.currentTarget.getAttribute('data-key');
+                            deleteData(emailRef, key, 'Data Akun Email');
+                        });
+                    });
+                }
+            });
+        }
+
+
+        // ---------------------------------------------------
+        // 6. DATA AKUN ESB (Simpan, Tampilkan & Hapus) 
+        // ---------------------------------------------------
+
+        const esbContainer = document.getElementById('esb-list');
+        const esbForm = document.getElementById('esb-form');
+
+        esbForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const account = document.getElementById('esb-account').value.trim();
+            const password = document.getElementById('esb-password').value;
+
+            try {
+                await esbRef.push({ 
+                    account: account, 
+                    password: password, // Menyimpan password dalam plaintext TIDAK disarankan untuk aplikasi nyata!
+                    timestamp: Date.now() 
+                });
+                alert(`Data Akun ESB (${account}) berhasil disimpan!`);
+                esbForm.reset();
+            } catch (error) {
+                console.error("Error menyimpan data ESB: ", error);
+                alert('Gagal menyimpan data ESB. Cek konsol.');
+            }
+        });
+
+        function loadESBData() {
+            esbContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Memuat data...</p>';
+
+            esbRef.on('value', (snapshot) => {
+                esbContainer.innerHTML = '';
+                if (!snapshot.exists() || !snapshot.val()) {
+                    esbContainer.innerHTML = '<p class="text-gray-500 text-sm p-1">Belum ada data Akun ESB tersimpan.</p>';
+                    return;
+                }
+
+                const data = snapshot.val();
+                const sortedKeys = Object.keys(data).sort((a, b) => data[b].timestamp - data[a].timestamp);
+
+                sortedKeys.forEach(key => {
+                    const item = data[key];
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex justify-between items-start p-2 bg-gray-100 rounded border-l-4 border-indigo-400';
+                    
+                    const deleteButtonHTML = isAdmin ? 
+                        `<button class="admin-delete-btn ml-2 flex-shrink-0" data-key="${key}" data-type="esb" title="Hapus Data ESB">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>` : '';
+
+                    itemElement.innerHTML = `
+                        <div class="truncate">
+                            <p class="font-semibold text-sm">${item.account}</p>
+                            <p class="text-xs text-gray-600">Password: <span class="font-mono">${item.password}</span></p>
+                        </div>
+                        ${deleteButtonHTML}
+                    `;
+                    esbContainer.appendChild(itemElement);
+                });
+
+                if (isAdmin) {
+                    document.querySelectorAll('#esb-list .admin-delete-btn').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const key = e.currentTarget.getAttribute('data-key');
+                            deleteData(esbRef, key, 'Data Akun ESB');
+                        });
+                    });
+                }
+            });
+        }
+
+
+        // ---------------------------------------------------
+        // PANGGIL SEMUA FUNGSI SAAT HALAMAN DIMUAT
+        // ---------------------------------------------------
+        window.onload = function() {
+            // Panggil semua fungsi load data
+            loadMemberDocs();
+            loadInventoryData();
+            loadJobLinks();
+            loadCCTVData();
+            loadEmailData();
+            loadESBData();
+        }
+
+    </script>
+
+</body>
+</html>
